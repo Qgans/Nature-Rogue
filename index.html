@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Nature Rogue: Director's Cut - Level Update</title>
+    <style>
+        :root {
+            --sky-top: #5dade2; --sky-bottom: #d4e6f1;
+            --grass-top: #52be80; --grass-bottom: #1e8449;
+            --ui-matte: rgba(20, 25, 35, 0.98);
+            --accent: #3498db; --gold: #f1c40f; --energy: #2ecc71; --time: #9b59b6; --danger: #e74c3c;
+            --xp: #e67e22;
+        }
+
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #000; font-family: 'Segoe UI', sans-serif; user-select: none; touch-action: none; }
+        #viewport { width: 100vw; height: 100vh; position: relative; overflow: hidden; background: linear-gradient(to bottom, var(--sky-top) 0%, var(--sky-bottom) 80%); }
+        
+        /* === ЗАСТАВКА QGANS GAME === */
+        #intro-screen { position: absolute; inset: 0; background: #050505; z-index: 9999; display: flex; justify-content: center; align-items: center; flex-direction: column; color: #fff; pointer-events: none; animation: introFade 4s forwards; }
+        .qgans-logo { font-family: 'Courier New', monospace; font-size: 45px; letter-spacing: 8px; font-weight: bold; text-transform: uppercase; text-shadow: 0 0 20px rgba(255,255,255,0.5); margin-bottom: 10px; }
+        .qgans-sub { font-size: 14px; letter-spacing: 4px; color: #888; }
+        @keyframes introFade { 0% { opacity: 0; } 20% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
+
+        /* === ГЛАВНОЕ МЕНЮ === */
+        #main-menu { position: absolute; inset: 0; z-index: 9000; background: linear-gradient(rgba(10,15,25,0.6), rgba(10,15,25,0.9)), url('data:image/svg+xml;utf8,<svg viewBox="0 0 200 100" xmlns="http://www.w3.org/2000/svg"><path d="M0 100 L50 20 L100 100 Z" fill="%232c3e50"/><path d="M70 100 L130 10 L200 100 Z" fill="%2334495e"/></svg>') no-repeat center center; background-size: cover; display: none; flex-direction: column; justify-content: center; align-items: center; backdrop-filter: blur(8px); }
+        .menu-title { font-size: 48px; color: var(--gold); text-shadow: 0 5px 20px rgba(241,196,15,0.6), 0 2px 5px rgba(0,0,0,0.8); margin-bottom: 50px; font-weight: 900; text-transform: uppercase; text-align: center; line-height: 1.1; }
+        .menu-title span { display: block; font-size: 24px; color: #fff; letter-spacing: 5px; text-shadow: none; margin-top: 10px; }
+        .menu-btn { background: linear-gradient(to bottom, #3498db, #2980b9); border: none; padding: 18px 50px; border-radius: 30px; color: white; font-size: 22px; font-weight: bold; margin: 12px; cursor: pointer; box-shadow: 0 6px 0 #1a5276, 0 15px 20px rgba(0,0,0,0.4); transition: transform 0.1s, box-shadow 0.1s; width: 280px; text-transform: uppercase; letter-spacing: 2px;}
+        .menu-btn:active { transform: translateY(6px); box-shadow: 0 0 0 #1a5276; }
+        .menu-btn-settings { background: linear-gradient(to bottom, #7f8c8d, #636e72); box-shadow: 0 6px 0 #2d3436, 0 15px 20px rgba(0,0,0,0.4); }
+        .menu-btn-settings:active { box-shadow: 0 0 0 #2d3436; }
+
+        /* Вспышка урона и плавающий текст */
+        .damage-flash { animation: flashRed 0.25s; }
+        @keyframes flashRed { 0% { filter: sepia(1) saturate(10) hue-rotate(-50deg) brightness(0.8); } 100% { filter: none; } }
+        .floating-text { position: absolute; font-weight: bold; font-size: 20px; z-index: 1000; pointer-events: none; animation: floatUp 1s ease-out forwards; text-shadow: 0 2px 4px rgba(0,0,0,0.8); }
+        @keyframes floatUp { 0% { opacity: 1; transform: translateY(0) scale(1); } 100% { opacity: 0; transform: translateY(-40px) scale(1.2); } }
+
+        .layer { position: absolute; inset: 0; will-change: transform; }
+        #game-world { position: absolute; inset: 0; z-index: 25; }
+
+        /* Графика */
+        #bg-mountains { position: absolute; bottom: 20%; width: 100%; height: 35%; z-index: 5; background-image: url('data:image/svg+xml;utf8,<svg viewBox="0 0 200 100" xmlns="http://www.w3.org/2000/svg"><path d="M0 100 L50 20 L100 100 Z" fill="%23a9cce3" opacity="0.7"/><path d="M70 100 L130 10 L200 100 Z" fill="%237fb3d5" opacity="0.6"/></svg>'); background-repeat: repeat-x; background-size: auto 100%; will-change: background-position; }
+        #sun { position: absolute; top: 10%; right: 20%; width: 80px; height: 80px; background: #fdf2e9; border-radius: 50%; box-shadow: 0 0 60px #f5b041, 0 0 100px #f5b041; z-index: 2; }
+        .house { position: absolute; bottom: 20%; background: linear-gradient(135deg, #d2b48c, #a88a62); width: 120px; height: 140px; border: 2px solid #8c6a42; box-shadow: 10px 10px 15px rgba(0,0,0,0.2), inset -5px -5px 15px rgba(0,0,0,0.1); border-radius: 4px; }
+        .window-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; padding: 25px 15px; }
+        .window { width: 25px; height: 35px; background: linear-gradient(to bottom, #abe3ff, #5dade2); border: 2px solid #fff; border-radius: 4px; box-shadow: inset 2px 2px 5px rgba(0,0,0,0.3); }
+        .roof { position: absolute; top: -40px; left: -10px; width: 140px; height: 40px; background: linear-gradient(to bottom, #a04000, #6e2c00); clip-path: polygon(20% 0, 80% 0, 100% 100%, 0 100%); border-bottom: 3px solid #3e1700; }
+        .tree { position: absolute; bottom: 20%; width: 60px; height: 100px; filter: drop-shadow(5px 5px 5px rgba(0,0,0,0.2)); }
+        .trunk { width: 16px; height: 40px; background: linear-gradient(to right, #5c3a21, #8b5a33); margin: 60px auto 0; border-radius: 2px; }
+        .leaves { width: 65px; height: 75px; background: radial-gradient(circle at 30% 30%, #2ecc71, #1e8449); border-radius: 50%; position: absolute; top: 10px; left: -2.5px; }
+        #ground { position: absolute; bottom: 0; width: 100%; height: 20%; background: linear-gradient(to bottom, var(--grass-top), var(--grass-bottom)); border-top: 6px solid #196f3d; z-index: 15; box-shadow: inset 0 10px 20px rgba(0,0,0,0.15); }
+
+        /* Игрок и враги */
+        #player { position: absolute; width: 44px; height: 64px; z-index: 100; left: 50%; margin-left: -22px; filter: drop-shadow(0 8px 4px rgba(0,0,0,0.3)); }
+        .gun { position: absolute; right: -20px; top: 30px; width: 35px; height: 15px; transform-origin: left center; z-index: 101; transition: width 0.2s; }
+        .bullet { position: absolute; width: 8px; height: 8px; border-radius: 50%; background: #222; box-shadow: 0 0 4px #000; z-index: 85; }
+        .bullet.enemy-bullet { background: #fff; box-shadow: 0 0 15px var(--danger), 0 0 5px var(--danger); }
+        .enemy { position: absolute; width: 40px; height: 60px; z-index: 90; transition: opacity 0.3s; filter: drop-shadow(0 5px 5px rgba(0,0,0,0.4)); }
+
+        /* ШЛЯПЫ */
+        .hat-slot { position: absolute; top: -22px; left: 0; width: 100%; height: 30px; display: flex; justify-content: center; align-items: flex-end; z-index: 110; pointer-events: none; }
+        .hat-halo { width: 34px; height: 8px; border: 3px solid var(--gold); border-radius: 50%; box-shadow: 0 0 12px var(--gold); animation: floatHat 2s infinite ease-in-out; }
+        .hat-tophat { width: 28px; height: 25px; background: linear-gradient(to bottom, #333, #111); border-radius: 2px; position: relative; }
+        .hat-tophat::after { content: ''; position: absolute; bottom: -2px; left: -8px; width: 44px; height: 4px; background: #111; border-radius: 2px; }
+        .hat-cap { width: 30px; height: 14px; background: #e74c3c; border-radius: 10px 10px 0 0; position: relative; }
+        .hat-cap::after { content: ''; position: absolute; bottom: 0; right: -10px; width: 15px; height: 4px; background: #c0392b; border-radius: 0 4px 4px 0; }
+        .hat-crown { width: 32px; height: 18px; background: var(--gold); clip-path: polygon(0 0, 20% 50%, 40% 0, 60% 50%, 80% 0, 100% 50%, 100% 100%, 0 100%); }
+        .hat-shades { width: 34px; height: 8px; background: #111; border-radius: 3px; position: relative; top: 32px; left: 2px; }
+        @keyframes floatHat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+
+        /* HUD & UI */
+        #hud { position: absolute; top: 15px; left: 15px; z-index: 600; color: #fff; background: var(--ui-matte); padding: 12px; border-radius: 12px; width: 150px; border: 1px solid rgba(255,255,255,0.15); box-shadow: 0 10px 20px rgba(0,0,0,0.3); }
+        .ammo-label { font-size: 13px; margin: 5px 0; display: block; color: #ecf0f1; font-weight: bold; letter-spacing: 1px; }
+        .ammo-count { color: var(--gold); }
+        .bar-container { width: 100%; height: 6px; background: #2c3e50; border-radius: 3px; margin: 5px 0 8px; overflow: hidden; box-shadow: inset 0 2px 4px rgba(0,0,0,0.5); }
+        .bar { height: 100%; width: 100%; transition: width 0.1s; }
+        
+        /* СИСТЕМА УРОВНЕЙ UI */
+        #level-ui { position: absolute; top: 15px; right: 15px; z-index: 600; color: #fff; background: var(--ui-matte); padding: 10px 15px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.15); box-shadow: 0 10px 20px rgba(0,0,0,0.3); text-align: right; }
+        .lvl-text { color: var(--gold); font-size: 20px; font-weight: 900; letter-spacing: 1px; margin-bottom: 2px; }
+        .xp-label { font-size: 10px; color: #bdc3c7; letter-spacing: 1px; text-transform: uppercase; }
+        .xp-bar-container { width: 120px; height: 8px; background: #2c3e50; border-radius: 4px; margin-top: 5px; overflow: hidden; box-shadow: inset 0 2px 4px rgba(0,0,0,0.5); }
+        #xp-bar { height: 100%; width: 0%; background: linear-gradient(90deg, #e67e22, #f39c12); transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+
+        #ui-layer { position: absolute; bottom: 0; width: 100%; height: 26%; z-index: 500; display: flex; justify-content: space-between; align-items: center; padding: 0 20px; box-sizing: border-box; background: var(--ui-matte); border-top: 2px solid #2c3e50; }
+        .side-controls { display: flex; gap: 10px; }
+        .center-controls { display: flex; gap: 15px; align-items: center; }
+        .btn { width: 70px; height: 70px; background: linear-gradient(to bottom, #4a5568, #2d3748); border-radius: 20px; display: flex; justify-content: center; align-items: center; color: #fff; font-size: 16px; font-weight: bold; box-shadow: 0 6px 0 #1a202c; transition: filter 0.1s; }
+        .btn:active, .btn.active { transform: translateY(4px); box-shadow: 0 2px 0 #1a202c; filter: brightness(1.2); }
+        .btn-fire { background: linear-gradient(to bottom, #3498db, #2980b9); box-shadow: 0 6px 0 #1a5276; }
+        .btn-fire.active { box-shadow: 0 2px 0 #1a5276; }
+        .btn-shop { width: 90px; height: 70px; background: linear-gradient(to bottom, #f1c40f, #f39c12); color: #000; font-size: 16px; border-radius: 15px; box-shadow: 0 6px 0 #9c640c; }
+        .btn-shop:active { box-shadow: 0 2px 0 #9c640c; }
+
+        /* Магазин */
+        #shop-overlay { display: none; position: absolute; inset: 0; background: rgba(10, 15, 25, 0.95); z-index: 2000; flex-direction: column; align-items: center; padding-top: 15px; color: white; overflow-y: auto; overflow-x: hidden; backdrop-filter: blur(5px); padding-bottom: 50px;}
+        .shop-section-title { width: 90%; max-width: 550px; border-bottom: 2px solid #34495e; padding: 5px 0; margin-top: 10px; color: var(--gold); font-size: 15px; font-weight: bold; text-transform: uppercase; letter-spacing: 2px; }
+        .shop-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; width: 95%; max-width: 550px; padding: 10px 0; }
+        .shop-item { background: linear-gradient(to bottom, #2c3e50, #1a252f); padding: 12px 8px; border-radius: 12px; text-align: center; border: 1px solid #34495e; cursor: pointer; transition: transform 0.1s, border-color 0.1s; box-shadow: 0 4px 6px rgba(0,0,0,0.3); display: flex; flex-direction: column; justify-content: center; align-items: center;}
+        .shop-item:active { transform: scale(0.95); border-color: var(--gold); }
+        .item-name { display: block; font-weight: bold; font-size: 12px; margin-bottom: 4px; }
+        .item-price { color: var(--energy); font-size: 13px; font-weight: bold; background: rgba(0,0,0,0.3); padding: 2px 8px; border-radius: 10px; display: inline-block; transition: 0.2s; }
+        .item-equipped { background: var(--accent) !important; color: white !important; }
+        #close-shop { position: absolute; top: 15px; right: 15px; width: 45px; height: 45px; background: #e74c3c; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 20px; box-shadow: 0 4px 0 #c0392b; cursor: pointer; }
+        #close-shop:active { transform: translateY(4px); box-shadow: 0 0 0 #c0392b; }
+
+        @media (max-width: 600px) { .shop-grid { grid-template-columns: 1fr 1fr; } }
+    </style>
+</head>
+<body>
+
+<div id="intro-screen">
+    <div class="qgans-logo">QGANS GAME</div>
+    <div class="qgans-sub">PRESENTS</div>
+</div>
+
+<div id="main-menu">
+    <div class="menu-title">Nature Rogue<br><span>DIRECTOR'S CUT</span></div>
+    <button class="menu-btn" onclick="startGame()">Старт</button>
+    <button class="menu-btn menu-btn-settings" onclick="openSettings()">Настройки</button>
+</div>
+
+<div id="viewport">
+    <div id="sun"></div>
+    <div id="bg-mountains"></div>
+    
+    <div id="hud">
+        <div style="color: var(--gold); font-size: 24px; font-weight: 900; text-shadow: 0 2px 4px rgba(0,0,0,0.5);">$<span id="score">0</span></div>
+        <span class="ammo-label">AMMO: <span id="ammo-count" class="ammo-count">20</span></span>
+        <div class="bar-container"><div id="blink-bar" class="bar" style="background: var(--energy);"></div></div>
+        <div class="bar-container"><div id="time-bar" class="bar" style="background: var(--time);"></div></div>
+    </div>
+
+    <div id="level-ui">
+        <div class="lvl-text">LVL <span id="level-num">1</span></div>
+        <div class="xp-label">EXPERIENCE</div>
+        <div class="xp-bar-container"><div id="xp-bar"></div></div>
+    </div>
+    
+    <div id="shop-overlay">
+        <div id="close-shop" onclick="toggleShop()">×</div>
+        <h1 style="color: var(--gold); margin: 0 0 10px 0; text-shadow: 0 2px 10px rgba(241,196,15,0.3);">BLACK MARKET</h1>
+
+        <div class="shop-section-title">🔫 Арсенал (Оружие)</div>
+        <div class="shop-grid">
+            <div class="shop-item" onclick="equipOrBuyWeapon('glock')"><span class="item-name">GLOCK 19</span><span class="item-price item-equipped" id="price-glock">EQUIPPED</span></div>
+            <div class="shop-item" onclick="equipOrBuyWeapon('shotgun')"><span class="item-name">REMINGTON 870</span><span class="item-price" id="price-shotgun">$1500</span></div>
+            <div class="shop-item" onclick="equipOrBuyWeapon('ak47')"><span class="item-name">ШТУРМОВАЯ AK-47</span><span class="item-price" id="price-ak47">$3000</span></div>
+            <div class="shop-item" onclick="equipOrBuyWeapon('awp')"><span class="item-name">СНАЙПЕРСКАЯ AWP</span><span class="item-price" id="price-awp">$5000</span></div>
+        </div>
+
+        <div class="shop-section-title">📦 Припасы</div>
+        <div class="shop-grid">
+            <div class="shop-item" onclick="buy('ammo')"><span class="item-name">ПАТРОНЫ (15)</span><span class="item-price">$100</span></div>
+            <div class="shop-item" onclick="buy('heal')"><span class="item-name">ЭНЕРГИЯ (100%)</span><span class="item-price">$80</span></div>
+        </div>
+
+        <div class="shop-section-title">⚙️ Улучшения</div>
+        <div class="shop-grid">
+            <div class="shop-item" onclick="buy('speed')"><span class="item-name">СКОРОСТЬ</span><span class="item-price">$150</span></div>
+            <div class="shop-item" onclick="buy('fire')"><span class="item-name">ТЕМП ОГНЯ</span><span class="item-price">$250</span></div>
+            <div class="shop-item" onclick="buy('jump')"><span class="item-name">ПРЫЖОК</span><span class="item-price">$200</span></div>
+            <div class="shop-item" onclick="buy('regen')"><span class="item-name">РЕГЕН</span><span class="item-price">$300</span></div>
+            <div class="shop-item" onclick="buy('triple')"><span class="item-name">ТРОЙНОЙ</span><span class="item-price">$1000</span></div>
+        </div>
+
+        <div class="shop-section-title">🎩 Гардероб</div>
+        <div class="shop-grid">
+            <div class="shop-item" onclick="applyHat('hat-cap', 50)"><span class="item-name">🧢 КЕПКА</span><span class="item-price">$50</span></div>
+            <div class="shop-item" onclick="applyHat('hat-shades', 120)"><span class="item-name">🕶️ ОЧКИ</span><span class="item-price">$120</span></div>
+            <div class="shop-item" onclick="applyHat('hat-tophat', 150)"><span class="item-name">🎩 ЦИЛИНДР</span><span class="item-price">$150</span></div>
+            <div class="shop-item" onclick="applyHat('hat-halo', 200)"><span class="item-name">✨ НИМБ</span><span class="item-price">$200</span></div>
+            <div class="shop-item" onclick="applyHat('hat-crown', 500)"><span class="item-name">👑 КОРОНА</span><span class="item-price">$500</span></div>
+            <div class="shop-item" onclick="applyHat('', 0)"><span class="item-name">❌ СНЯТЬ</span><span class="item-price">FREE</span></div>
+        </div>
+    </div>
+
+    <div id="bg-trees" class="layer" style="z-index: 10;"></div>
+    <div id="bg-mid" class="layer" style="z-index: 20;"></div>
+    <div id="game-world">
+        <div id="player">
+            <div class="hat-slot" id="hat-slot"></div>
+            <div class="gun" id="player-gun"><svg viewBox="0 0 35 20">
+                <rect id="gun-body" x="0" y="5" width="22" height="8" rx="2" fill="#2c3e50" />
+                <rect x="0" y="8" width="8" height="10" rx="1" fill="#1a252f" />
+            </svg></div>
+            <svg viewBox="0 0 40 60">
+                <rect x="8" y="20" width="24" height="32" rx="6" fill="#34495e"/>
+                <rect x="12" y="25" width="16" height="20" rx="3" fill="#2c3e50"/>
+                <circle cx="20" cy="12" r="10" fill="#fadcbe"/>
+                <rect x="16" y="8" width="8" height="4" fill="#000" opacity="0.2"/>
+            </svg>
+        </div>
+    </div>
+    <div id="ground"></div>
+
+    <div id="ui-layer">
+        <div class="side-controls"><div class="btn" id="btn-left">←</div><div class="btn" id="btn-right">→</div></div>
+        <div class="center-controls">
+            <div class="btn btn-ability" id="btn-blink" style="background: linear-gradient(to bottom, #2ecc71, #27ae60); box-shadow: 0 6px 0 #1d8348; width:60px; height:60px; border-radius:50%; font-size:10px;">BLINK</div>
+            <div class="btn btn-shop" onclick="toggleShop()">SHOP</div>
+            <div class="btn btn-ability" id="btn-slow" style="background: linear-gradient(to bottom, #9b59b6, #8e44ad); box-shadow: 0 6px 0 #732d91; width:60px; height:60px; border-radius:50%; font-size:10px;">SLOW</div>
+        </div>
+        <div class="side-controls"><div class="btn" id="btn-jump">↑</div><div class="btn btn-fire" id="btn-fire">FIRE</div></div>
+    </div>
+</div>
+
+<script>
+    // Управление меню и заставкой
+    setTimeout(() => {
+        document.getElementById('main-menu').style.display = 'flex';
+    }, 4000); // Показываем меню после 4 сек заставки
+
+    function startGame() {
+        document.getElementById('main-menu').style.display = 'none';
+        state.gameState = 'playing';
+    }
+
+    function openSettings() {
+        alert("Настройки (Звук, Сложность) будут доступны в грядущем DLC!");
+    }
+
+    const arsenal = {
+        'glock': { name: 'GLOCK 19', delay: 400, speed: 24, count: 1, spread: 0, price: 0, color: '#2c3e50', width: 22 },
+        'shotgun': { name: 'REMINGTON 870', delay: 800, speed: 20, count: 5, spread: 0.35, price: 1500, color: '#5c3a21', width: 28 },
+        'ak47': { name: 'AK-47', delay: 150, speed: 28, count: 1, spread: 0.05, price: 3000, color: '#8b4513', width: 30 },
+        'awp': { name: 'AWP', delay: 1200, speed: 50, count: 1, spread: 0, price: 5000, color: '#1e8449', width: 38 }
+    };
+
+    const state = {
+        gameState: 'intro', // intro, menu, playing
+        worldX: 0, posY: 0, velY: 0, score: 0, gravity: 0.8,
+        groundY: window.innerHeight * 0.8 - 64,
+        bullets: [], enemyBullets: [], enemies: [], trees: [],
+        inputs: { left: false, right: false, fire: false },
+        isShopOpen: false, ammo: 20,
+        speed: 8, jumpForce: -18, fireRateMult: 1, lastShootTime: 0,
+        regenRate: 0.4, isTriple: false,
+        energy: 100, timeCharge: 100, isSlowMo: false, timeScale: 1,
+        currentWeapon: 'glock', unlockedWeapons: ['glock'],
+        // СИСТЕМА УРОВНЕЙ
+        level: 1, xp: 0, xpNeeded: 100
+    };
+
+    // Плавающий текст для визуализации (Опыт, Урон)
+    function showFloatingText(txt, x, y, col) {
+        const f = document.createElement('div');
+        f.className = 'floating-text';
+        f.innerText = txt;
+        f.style.left = x + 'px';
+        f.style.top = y + 'px';
+        f.style.color = col;
+        document.getElementById('game-world').appendChild(f);
+        setTimeout(() => f.remove(), 1000);
+    }
+
+    // Логика прокачки
+    function addXP(amount, enemyX, enemyY) {
+        state.xp += amount;
+        showFloatingText(`+${amount} XP`, window.innerWidth/2, state.posY - 20, '#e67e22');
+        
+        if (state.xp >= state.xpNeeded) {
+            state.level++;
+            state.xp -= state.xpNeeded;
+            state.xpNeeded = Math.floor(state.xpNeeded * 1.5);
+            document.getElementById('level-num').innerText = state.level;
+            showFloatingText("LEVEL UP!", window.innerWidth/2, state.posY - 50, '#f1c40f');
+            // Бонус за уровень
+            state.score += 150; updateUI();
+        }
+        document.getElementById('xp-bar').style.width = (state.xp / state.xpNeeded * 100) + '%';
+    }
+
+    function equipOrBuyWeapon(id) {
+        if (state.unlockedWeapons.includes(id)) {
+            state.currentWeapon = id; updateWeaponUI();
+        } else if (state.score >= arsenal[id].price) {
+            state.score -= arsenal[id].price;
+            state.unlockedWeapons.push(id);
+            state.currentWeapon = id; updateUI(); updateWeaponUI();
+        }
+    }
+
+    function updateWeaponUI() {
+        const w = arsenal[state.currentWeapon];
+        const gunBody = document.getElementById('gun-body');
+        gunBody.setAttribute('fill', w.color);
+        gunBody.setAttribute('width', w.width);
+
+        Object.keys(arsenal).forEach(key => {
+            const priceTag = document.getElementById('price-' + key);
+            if (priceTag) {
+                if (state.currentWeapon === key) {
+                    priceTag.innerText = "EQUIPPED";
+                    priceTag.className = "item-price item-equipped";
+                } else if (state.unlockedWeapons.includes(key)) {
+                    priceTag.innerText = "EQUIP";
+                    priceTag.className = "item-price";
+                    priceTag.style.background = "#27ae60";
+                }
+            }
+        });
+    }
+
+    function applyHat(hatClass, price) {
+        if(state.score >= price) {
+            state.score -= price; updateUI();
+            const slot = document.getElementById('hat-slot');
+            slot.innerHTML = hatClass ? `<div class="${hatClass}"></div>` : '';
+        }
+    }
+
+    function spawnTree(xPos) {
+        const t = document.createElement('div'); t.className = 'tree';
+        t.style.left = xPos + 'px';
+        t.innerHTML = '<div class="trunk"></div><div class="leaves"></div>';
+        document.getElementById('bg-trees').appendChild(t);
+        state.trees.push({ el: t, x: xPos });
+    }
+
+    function spawnSector(xPos) {
+        const h = document.createElement('div'); h.className = 'house';
+        h.style.left = xPos + 'px';
+        h.innerHTML = `<div class="roof"></div><div class="window-grid"><div class="window"></div><div class="window"></div><div class="window"></div><div class="window"></div></div>`;
+        document.getElementById('bg-mid').appendChild(h);
+        
+        // Враг на крыше
+        const e = document.createElement('div'); e.className = 'enemy';
+        const enemyY = state.groundY - 170; 
+        e.style.left = (xPos + 40) + 'px'; e.style.top = enemyY + 'px';
+        e.innerHTML = `<svg viewBox="0 0 40 60"><rect x="8" y="20" width="24" height="32" rx="4" fill="#a55252"/><rect x="12" y="25" width="16" height="15" rx="2" fill="#7b3d3d"/><circle cx="20" cy="12" r="10" fill="#f5cba7"/><rect x="15" y="8" width="10" height="4" fill="#000" opacity="0.6"/></svg>`;
+        document.getElementById('bg-mid').appendChild(e);
+        state.enemies.push({ el: e, x: xPos + 40, y: enemyY, dead: false, lastShot: Date.now() + Math.random()*2000, isGround: false });
+
+        // ДОБАВЛЕНИЕ: Наземный враг (шанс 35% при спавне сектора)
+        if (Math.random() < 0.35) {
+            const ge = document.createElement('div'); ge.className = 'enemy';
+            const geY = state.groundY - 10; // На уровне земли
+            ge.style.left = (xPos + 180) + 'px'; ge.style.top = geY + 'px';
+            ge.innerHTML = `<svg viewBox="0 0 40 60"><rect x="8" y="20" width="24" height="32" rx="4" fill="#8e44ad"/><rect x="12" y="25" width="16" height="15" rx="2" fill="#732d91"/><circle cx="20" cy="12" r="10" fill="#f5cba7"/><rect x="12" y="8" width="16" height="4" fill="#000" opacity="0.6"/></svg>`;
+            document.getElementById('bg-mid').appendChild(ge);
+            state.enemies.push({ el: ge, x: xPos + 180, y: geY, dead: false, lastShot: Date.now() + Math.random()*2000, isGround: true });
+        }
+    }
+
+    function shoot() {
+        const weapon = arsenal[state.currentWeapon];
+        const actualDelay = weapon.delay * state.fireRateMult;
+
+        if (state.ammo <= 0 || Date.now() - state.lastShootTime < actualDelay) return;
+        state.ammo--; state.lastShootTime = Date.now(); updateUI();
+        
+        const startX = (window.innerWidth / 2); 
+        const startY = state.posY + 35;
+        const perkAngles = state.isTriple ? [-0.2, 0, 0.2] : [0];
+
+        for (let i = 0; i < weapon.count; i++) {
+            let spreadAngle = (Math.random() - 0.5) * weapon.spread;
+            perkAngles.forEach(baseAngle => {
+                let finalAngle = baseAngle + spreadAngle;
+                const b = document.createElement('div'); b.className = 'bullet';
+                b.style.background = weapon.color; 
+                document.getElementById('game-world').appendChild(b);
+                state.bullets.push({ el: b, x: startX, y: startY, vx: weapon.speed * Math.cos(finalAngle), vy: weapon.speed * Math.sin(finalAngle) });
+            });
+        }
+    }
+
+    function enemyShoot(en) {
+        const b = document.createElement('div'); b.className = 'bullet enemy-bullet';
+        document.getElementById('game-world').appendChild(b);
+        const startX = en.x + state.worldX + 20; const startY = en.y + 30; 
+        const targetX = window.innerWidth / 2; const targetY = state.posY + 32; 
+        const angle = Math.atan2(targetY - startY, targetX - startX);
+        const speed = 8; 
+        state.enemyBullets.push({ el: b, x: startX, y: startY, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed });
+    }
+
+    function updateUI() {
+        document.getElementById('score').innerText = state.score;
+        document.getElementById('ammo-count').innerText = state.ammo;
+    }
+
+    const btns = {
+        'btn-left': { down: () => state.inputs.left = true, up: () => state.inputs.left = false },
+        'btn-right': { down: () => state.inputs.right = true, up: () => state.inputs.right = false },
+        'btn-jump': { down: () => { if(state.posY >= state.groundY) state.velY = state.jumpForce; } },
+        'btn-fire': { down: () => state.inputs.fire = true, up: () => state.inputs.fire = false },
+        'btn-blink': { down: () => { 
+            if(state.energy >= 40) { 
+                const dir = state.inputs.left ? 1 : (state.inputs.right ? -1 : 0);
+                if(dir) { state.worldX += dir * 280; state.energy -= 40; }
+            }
+        }},
+        'btn-slow': { down: () => { state.isSlowMo = !state.isSlowMo; state.timeScale = state.isSlowMo ? 0.3 : 1; document.getElementById('btn-slow').classList.toggle('active', state.isSlowMo); } }
+    };
+
+    Object.keys(btns).forEach(id => {
+        const el = document.getElementById(id);
+        el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.classList.add('active'); btns[id].down(); });
+        el.addEventListener('pointerup', (e) => { e.preventDefault(); el.classList.remove('active'); if(btns[id].up) btns[id].up(); });
+    });
+
+    function gameLoop() {
+        if(state.gameState === 'playing' && !state.isShopOpen) {
+            const ts = state.timeScale;
+            if(state.inputs.left) state.worldX += state.speed * ts;
+            if(state.inputs.right) state.worldX -= state.speed * ts;
+            if(state.inputs.fire) shoot();
+
+            state.velY += state.gravity * ts; state.posY += state.velY * ts;
+            if(state.posY > state.groundY) { state.posY = state.groundY; state.velY = 0; }
+            
+            state.energy = Math.min(100, state.energy + state.regenRate);
+            if(state.isSlowMo) { state.timeCharge -= 0.7; if(state.timeCharge <= 0) { state.isSlowMo = false; state.timeScale = 1; document.getElementById('btn-slow').classList.remove('active'); } } 
+            else state.timeCharge = Math.min(100, state.timeCharge + 0.2);
+
+            document.getElementById('blink-bar').style.width = state.energy + '%';
+            document.getElementById('time-bar').style.width = state.timeCharge + '%';
+            
+            document.getElementById('bg-mountains').style.backgroundPosition = `${state.worldX * 0.15}px 0`;
+            document.getElementById('bg-trees').style.transform = `translateX(${state.worldX * 0.4}px)`;
+            document.getElementById('bg-mid').style.transform = `translateX(${state.worldX}px)`;
+            document.getElementById('player').style.top = state.posY + 'px';
+
+            state.bullets.forEach((b, i) => {
+                b.x += b.vx * ts; b.y += b.vy * ts; b.el.style.left = b.x + 'px'; b.el.style.top = b.y + 'px';
+                state.enemies.forEach(en => {
+                    if(!en.dead && Math.abs(b.x - (en.x + state.worldX + 20)) < 30 && Math.abs(b.y - (en.y + 30)) < 40) {
+                        en.dead = true; en.el.style.opacity = 0; 
+                        state.score += 40; updateUI(); 
+                        addXP(35, en.x, en.y); // Добавляем опыт за убийство
+                        b.el.remove(); state.bullets.splice(i, 1);
+                    }
+                });
+                if(b.x < -100 || b.x > window.innerWidth + 100 || b.y < -100 || b.y > window.innerHeight) { b.el.remove(); state.bullets.splice(i, 1); }
+            });
+
+            state.enemyBullets.forEach((b, i) => {
+                b.x += b.vx * ts; b.y += b.vy * ts; b.el.style.left = b.x + 'px'; b.el.style.top = b.y + 'px';
+                if(Math.abs(b.x - window.innerWidth/2) < 20 && Math.abs(b.y - (state.posY + 32)) < 35) {
+                    state.score = Math.max(0, state.score - 30); updateUI(); 
+                    document.getElementById('viewport').classList.add('damage-flash');
+                    setTimeout(() => document.getElementById('viewport').classList.remove('damage-flash'), 250);
+                    b.el.remove(); state.enemyBullets.splice(i, 1);
+                }
+                if(b.y > window.innerHeight || b.x < -100 || b.x > window.innerWidth + 100) { b.el.remove(); state.enemyBullets.splice(i, 1); }
+            });
+
+            state.enemies.forEach(en => {
+                if(!en.dead) {
+                    // АИ для наземных врагов: медленно идут к игроку
+                    if (en.isGround) {
+                        const playerGlobalX = window.innerWidth/2 - state.worldX;
+                        if (en.x < playerGlobalX - 40) en.x += 1.5 * ts;
+                        else if (en.x > playerGlobalX + 40) en.x -= 1.5 * ts;
+                        en.el.style.left = en.x + 'px';
+                    }
+
+                    if(Date.now() - en.lastShot > 2000) {
+                        if(Math.abs(en.x + state.worldX - window.innerWidth/2) < 600) { enemyShoot(en); en.lastShot = Date.now(); }
+                    }
+                }
+            });
+
+            const maxX = state.enemies.length > 0 ? Math.max(...state.enemies.map(e => e.x)) : 0;
+            if (maxX + state.worldX < window.innerWidth + 800) spawnSector(maxX + 600);
+            const minX = state.enemies.length > 0 ? Math.min(...state.enemies.map(e => e.x)) : 0;
+            if (minX + state.worldX > -800) spawnSector(minX - 600);
+        }
+        requestAnimationFrame(gameLoop);
+    }
+
+    function toggleShop() { state.isShopOpen = !state.isShopOpen; document.getElementById('shop-overlay').style.display = state.isShopOpen ? 'flex' : 'none'; }
+    function buy(t) {
+        if(t==='ammo' && state.score >= 100) { state.ammo += 15; state.score -= 100; }
+        if(t==='heal' && state.score >= 80) { state.energy = 100; state.timeCharge = 100; state.score -= 80; }
+        if(t==='speed' && state.score >= 150) { state.speed += 2; state.score -= 150; }
+        if(t==='fire' && state.score >= 250) { state.fireRateMult *= 0.7; state.score -= 250; }
+        if(t==='jump' && state.score >= 200) { state.jumpForce -= 2; state.score -= 200; }
+        if(t==='regen' && state.score >= 300) { state.regenRate += 0.3; state.score -= 300; }
+        if(t==='triple' && state.score >= 1000) { state.isTriple = true; state.score -= 1000; }
+        updateUI();
+    }
+
+    for(let i=-2; i<6; i++) { spawnTree(i * 400); if(i % 2 === 0) spawnSector(i * 400 + 800); }
+    gameLoop();
+</script>
+</body>
+</html>
